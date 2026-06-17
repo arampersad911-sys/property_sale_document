@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PropertyPack — Sale Document Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a2e;
+    --slate: #4a5568;
+    --mist: #718096;
+    --rule: #e2e8f0;
+    --cream: #fafaf8;
+    --page: #ffffff;
+    --accent: #2d6a4f;
+    --accent-light: #e8f5f0;
+    --accent-mid: #52b788;
+    --gold: #b5862a;
+    --gold-light: #fdf6e3;
+    --radius: 6px;
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; padding-bottom: 80px; }
+
+  header { background: var(--ink); padding: 22px 32px 18px; display: flex; align-items: baseline; gap: 16px; }
+  header .wordmark { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: #fff; }
+  header .tag { font-size: 0.7rem; font-weight: 500; color: #52b788; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .progress-bar { height: 3px; background: var(--rule); }
+  .progress-fill { height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-mid)); transition: width 0.4s ease; width: 0%; }
+
+  .hero { background: var(--ink); padding: 0 32px 32px; }
+  .type-toggle { display: flex; gap: 10px; padding-top: 24px; flex-wrap: wrap; }
+  .type-btn { padding: 9px 22px; border: 1.5px solid #4a5568; border-radius: 100px; background: transparent; font-family: 'Inter', sans-serif; font-size: 0.84rem; font-weight: 500; color: #a0aec0; cursor: pointer; transition: all 0.18s; }
+  .type-btn:hover { border-color: var(--accent-mid); color: var(--accent-mid); }
+  .type-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .container { max-width: 820px; margin: 0 auto; padding: 0 20px; }
+
+  .section { background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); margin-top: 20px; overflow: hidden; }
+  .section-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--rule); background: #fdfdfd; }
+  .section-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+  .si-green { background: var(--accent-light); }
+  .si-gold { background: var(--gold-light); }
+  .si-blue { background: #ebf4ff; }
+  .section-head h2 { font-size: 0.92rem; font-weight: 600; color: var(--ink); flex: 1; }
+  .req-badge { font-size: 0.67rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: #fff3cd; color: #856404; }
+
+  .section-body { padding: 18px; display: grid; gap: 12px; }
+
+  .field { display: grid; gap: 4px; }
+  .field label { font-size: 0.76rem; font-weight: 600; color: var(--slate); letter-spacing: 0.04em; text-transform: uppercase; }
+  .hint { font-size: 0.73rem; color: var(--mist); line-height: 1.4; }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="url"],
+  .field textarea,
+  .field select {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 0.87rem; color: var(--ink); background: var(--page);
+    outline: none; transition: border-color 0.15s; -webkit-appearance: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .cols-2 { grid-template-columns: 1fr; } }
+
+  /* ── CHECKBOX ITEMS — fixed, no onclick on label ── */
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: var(--radius);
+    background: var(--cream); cursor: pointer; user-select: none; transition: border-color 0.15s, background 0.15s;
+  }
+  .check-item:hover { border-color: var(--accent-mid); }
+  .check-item input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .check-box {
+    width: 20px; height: 20px; min-width: 20px; border: 2px solid #cbd5e0; border-radius: 4px;
+    background: white; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; margin-top: 1px;
+  }
+  .check-item.is-checked { border-color: var(--accent); background: var(--accent-light); }
+  .check-item.is-checked .check-box { background: var(--accent); border-color: var(--accent); }
+  .check-mark { color: white; font-size: 11px; font-weight: 700; display: none; }
+  .check-item.is-checked .check-mark { display: block; }
+  .check-label strong { display: block; font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .check-label span { font-size: 0.75rem; color: var(--mist); line-height: 1.4; }
+
+  .other-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+
+  .notice { padding: 11px 14px; border-radius: var(--radius); font-size: 0.79rem; line-height: 1.5; }
+  .notice.gold { background: var(--gold-light); border-left: 3px solid var(--gold); color: #6b4c0e; }
+  .notice.green { background: var(--accent-light); border-left: 3px solid var(--accent); color: #1a4731; }
+
+  .generate-wrap { margin-top: 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .btn-generate {
+    display: inline-flex; align-items: center; gap: 10px; padding: 13px 30px;
+    background: var(--accent); color: white; border: none; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: background 0.18s, transform 0.1s; letter-spacing: 0.02em;
+  }
+  .btn-generate:hover { background: #245e44; }
+  .btn-generate:active { transform: scale(0.98); }
+
+  .completion-msg { font-size: 0.79rem; color: var(--mist); }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: white; padding: 11px 24px; border-radius: 100px;
+    font-size: 0.84rem; font-weight: 500; opacity: 0; transition: all 0.3s ease; z-index: 999; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="wordmark">PropertyPack</span>
+  <span class="tag">Sale Document Builder</span>
+</header>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="hero">
+  <div class="container">
+    <div class="type-toggle">
+      <button class="type-btn active" onclick="setType('flat', this)">🏢 Flat / Leasehold</button>
+      <button class="type-btn" onclick="setType('house', this)">🏠 House / Freehold</button>
+    </div>
+  </div>
+</div>
+
+<div class="container" style="margin-top:26px;">
+
+  <!-- 1. PROPERTY DETAILS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-green">🏡</div>
+      <h2>Property Details</h2>
+    </div>
+    <div class="section-body">
+      <div class="cols-2">
+        <div class="field">
+          <label>Full Property Address</label>
+          <input type="text" id="address" placeholder="e.g. 14 Riverside Court, Kingston, KT1 1AA" oninput="updateProgress()" />
+        </div>
+        <div class="field">
+          <label>Agreed Sale Price</label>
+          <input type="text" id="salePrice" placeholder="e.g. £385,000" oninput="updateProgress()" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Agreed Sale Conditions</label>
+        <div class="hint">e.g. chain-free, completion date, fixtures included or excluded, subject to survey</div>
+        <textarea id="saleConditions" placeholder="List any agreed conditions here..." oninput="updateProgress()"></textarea>
+      </div>
+      <div class="field">
+        <label>EPC Link (Energy Performance Certificate)</label>
+        <div class="hint">Paste the URL from the official EPC Register — find-energy-certificate.service.gov.uk</div>
+        <input type="url" id="epcLink" placeholder="https://find-energy-certificate.service.gov.uk/..." oninput="updateProgress()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PROOF OF OWNERSHIP -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-green">📜</div>
+      <h2>Proof of Ownership</h2>
+      <span class="req-badge">Required</span>
+    </div>
+    <div class="section-body">
+      <div class="notice gold">Tick whichever document(s) you have. You only need one, but both strengthens your pack.</div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Completion Statement</strong>
+          <span>From your solicitor when you originally purchased the property</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Land Registry Title Certificate (TR1)</strong>
+          <span>Official HMLR document confirming registered ownership</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Notes (optional)</label>
+        <input type="text" id="ownershipNotes" placeholder="e.g. certified copy requested from HMLR, waiting on solicitor..." oninput="updateProgress()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PROOF OF IDENTITY -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-blue">🪪</div>
+      <h2>Proof of Identity</h2>
+      <span class="req-badge">Required</span>
+    </div>
+    <div class="section-body">
+      <div class="notice green">Choose one photo ID. This cannot be the same document used for Proof of Address.</div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Passport</strong>
+          <span>Current, in-date passport (any nationality)</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>UK Driving Licence</strong>
+          <span>Full or provisional — cannot then also be used as proof of address</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>National Identity Card</strong>
+          <span>EU/EEA issued national ID card</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PROOF OF ADDRESS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-blue">📮</div>
+      <h2>Proof of Address</h2>
+      <span class="req-badge">Required</span>
+    </div>
+    <div class="section-body">
+      <div class="notice gold">⚠️ Must be a different document from your Proof of Identity. If you used your driving licence above, you cannot use it again here.</div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Bank or Building Society Statement</strong>
+          <span>Dated within the last 3 months, showing name and address</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Utility Bill</strong>
+          <span>Gas, electricity, or water — within last 3 months</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Council Tax Bill</strong>
+          <span>Current year's bill showing your name and address</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>UK Driving Licence</strong>
+          <span>Only valid here if NOT used as proof of identity above</span>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleItem(this)">
+        <div class="check-box"><span class="check-mark">✓</span></div>
+        <div class="check-label">
+          <strong>Mortgage Statement</strong>
+          <span>Most recent annual statement from your lender</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. LEASE DETAILS (flat only) -->
+  <div class="section" id="leaseSection">
+    <div class="section-head">
+      <div class="section-icon si-gold">📋</div>
+      <h2>Lease &amp; Service Details</h2>
+      <span class="req-badge" style="background:#d4edda;color:#155724;">Leasehold</span>
+    </div>
+    <div class="section-body">
+      <div class="cols-2">
+        <div class="field">
+          <label>Years Remaining on Lease</label>
+          <div class="hint">Under 80 years may affect the buyer's mortgage eligibility</div>
+          <input type="number" id="leaseYears" placeholder="e.g. 112" oninput="updateProgress()" />
+        </div>
+        <div class="field">
+          <label>Lease Expiry Year</label>
+          <input type="number" id="leaseExpiry" placeholder="e.g. 2137" oninput="updateProgress()" />
+        </div>
+      </div>
+      <div class="cols-2">
+        <div class="field">
+          <label>Annual Service Charge</label>
+          <div class="hint">From your most recent service charge demand</div>
+          <input type="text" id="serviceCharge" placeholder="e.g. £2,400 per annum" oninput="updateProgress()" />
+        </div>
+        <div class="field">
+          <label>Annual Ground Rent</label>
+          <div class="hint">As stated in your lease. Enter £0 if peppercorn.</div>
+          <input type="text" id="groundRent" placeholder="e.g. £250 per annum" oninput="updateProgress()" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Management Company / Freeholder</label>
+        <input type="text" id="managementCo" placeholder="e.g. Pemberley Estate Management Ltd" oninput="updateProgress()" />
+      </div>
+      <div class="field">
+        <label>Additional Lease Notes</label>
+        <textarea id="leaseNotes" placeholder="e.g. service charge reserve fund, upcoming major works, recent AGM decisions..." oninput="updateProgress()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. ADDITIONAL DOCS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-green">📁</div>
+      <h2>Additional Documents &amp; Certificates</h2>
+    </div>
+    <div class="section-body">
+      <div class="notice green">Tick everything you have. The more you provide upfront, the smoother the sale.</div>
+      <div class="other-grid" id="otherDocsGrid">
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Gas Safety Certificate</strong><span>CP12 cert — within 12 months</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>EICR</strong><span>Electrical Installation Condition Report</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Boiler Service Record</strong><span>Most recent engineer service sheet</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Double Glazing Guarantee</strong><span>FENSA or CERTASS certificate</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Extension / Planning Permission</strong><span>Approved plans, building regs completion</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>New Roof Certificate</strong><span>Guarantee or warranty from roofing company</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Structural Guarantee</strong><span>NHBC Buildmark or similar</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Damp / Timber Report</strong><span>Guarantee from specialist contractor</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Solar Panel MCS Certificate</strong><span>If installed, inc. FIT agreement</span></div>
+        </div>
+        <div class="check-item" onclick="toggleItem(this)">
+          <div class="check-box"><span class="check-mark">✓</span></div>
+          <div class="check-label"><strong>Japanese Knotweed Survey</strong><span>If applicable to the property</span></div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:4px;">
+        <label>Other Documents / Notes</label>
+        <textarea id="otherNotes" placeholder="List any other certificates, guarantees, or relevant documents not covered above..." oninput="updateProgress()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. CONTACTS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon si-green">👤</div>
+      <h2>Estate Agent &amp; Solicitor Details</h2>
+    </div>
+    <div class="section-body">
+      <div class="cols-2">
+        <div class="field">
+          <label>Estate Agent Name</label>
+          <input type="text" id="agentName" placeholder="e.g. Orsom Properties" oninput="updateProgress()" />
+        </div>
+        <div class="field">
+          <label>Agent Contact / Reference</label>
+          <input type="text" id="agentRef" placeholder="e.g. James Ward — 020 8123 4567" oninput="updateProgress()" />
+        </div>
+      </div>
+      <div class="cols-2">
+        <div class="field">
+          <label>Vendor's Solicitor</label>
+          <input type="text" id="solicitorName" placeholder="e.g. Smith & Co Solicitors, Richmond" oninput="updateProgress()" />
+        </div>
+        <div class="field">
+          <label>Solicitor Reference / Contact</label>
+          <input type="text" id="solicitorRef" placeholder="e.g. Sarah Patel — ref: SM/2026/1234" oninput="updateProgress()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="generate-wrap">
+    <button class="btn-generate" onclick="generatePDF()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <line x1="9" y1="15" x2="15" y2="15"/>
+      </svg>
+      Generate PDF Summary
+    </button>
+    <span class="completion-msg" id="completionMsg">Fill in the fields above then click to generate your PDF.</span>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">✓ PDF downloaded successfully</div>
+
+<!-- jsPDF loaded from CDN -->
+<script>
+// Load jsPDF dynamically to avoid any caching issues
+(function() {
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  s.onload = function() { console.log('jsPDF loaded OK'); };
+  s.onerror = function() { console.error('jsPDF failed to load'); };
+  document.head.appendChild(s);
+})();
+</script>
+
+<script>
+let propertyType = 'flat';
+
+function setType(type, btn) {
+  propertyType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('leaseSection').style.display = type === 'flat' ? '' : 'none';
+  updateProgress();
+}
+
+function toggleItem(el) {
+  el.classList.toggle('is-checked');
+  updateProgress();
+}
+
+function getChecked(section) {
+  return Array.from(section.querySelectorAll('.check-item.is-checked .check-label strong'))
+    .map(el => el.textContent.trim());
+}
+
+function val(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function updateProgress() {
+  const fields = ['address','salePrice','saleConditions','epcLink'];
+  if (propertyType === 'flat') fields.push('leaseYears','serviceCharge','groundRent');
+  const filled = fields.filter(id => val(id) !== '').length;
+  const pct = Math.round((filled / fields.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('completionMsg').textContent =
+    pct >= 100 ? '✓ All key fields complete — ready to generate.' : pct + '% of key fields filled in.';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function generatePDF() {
+  if (typeof window.jspdf === 'undefined' && typeof jsPDF === 'undefined') {
+    alert('PDF library is still loading — please try again in a moment.');
+    return;
+  }
+
+  const jsPDFLib = (window.jspdf && window.jspdf.jsPDF) || jsPDF;
+  const doc = new jsPDFLib({ unit: 'mm', format: 'a4' });
+
+  const W = 210, M = 18, CW = W - M * 2;
+  let y = 0;
+
+  const C = {
+    ink: [26,26,46], accent: [45,106,79], accentLight: [232,245,240],
+    mist: [113,128,150], rule: [226,232,240], gold: [181,134,42],
+    goldLight: [253,246,227], white: [255,255,255], cream: [250,250,248]
+  };
+
+  function newPage() { doc.addPage(); y = M; }
+  function guard(h) { if (y + h > 278) newPage(); }
+
+  // ── Header ──
+  doc.setFillColor(...C.ink);
+  doc.rect(0, 0, W, 26, 'F');
+  doc.setFillColor(...C.accent);
+  doc.rect(0, 26, W, 2, 'F');
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(14);
+  doc.setTextColor(...C.white);
+  doc.text('PropertyPack', M, 11);
+
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(160,174,192);
+  doc.text('Sale Document Summary', M, 18);
+
+  const today = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  doc.text('Generated: ' + today, W - M, 18, {align:'right'});
+
+  y = 34;
+
+  // Property type badge
+  doc.setFillColor(...(propertyType==='flat' ? C.accent : C.gold));
+  doc.roundedRect(M, y, 55, 6.5, 1.5, 1.5, 'F');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...C.white);
+  doc.text(propertyType==='flat' ? 'LEASEHOLD / FLAT' : 'FREEHOLD / HOUSE', M+4, y+4.4);
+  y += 11;
+
+  // ── Section heading ──
+  function secHead(num, title, bg) {
+    guard(14);
+    doc.setFillColor(...(bg || C.accentLight));
+    doc.rect(M, y, CW, 8, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...C.ink);
+    doc.text(num + '.  ' + title.toUpperCase(), M+4, y+5.5);
+    y += 11;
+  }
+
+  // ── Field ──
+  function field(label, value) {
+    if (!value) return;
+    guard(14);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...C.mist);
+    doc.text(label.toUpperCase(), M, y);
+    y += 4.2;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...C.ink);
+    const lines = doc.splitTextToSize(value, CW);
+    lines.forEach(ln => { guard(6); doc.text(ln, M, y); y += 5.2; });
+    y += 2;
+  }
+
+  // ── Checklist ──
+  function checklist(label, items) {
+    guard(12);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...C.mist);
+    doc.text(label.toUpperCase(), M, y);
+    y += 4.2;
+    const list = items.length ? items : ['Not yet confirmed'];
+    list.forEach(item => {
+      guard(6);
+      doc.setFillColor(...C.accent);
+      doc.circle(M+1.5, y-1, 1.2, 'F');
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(9);
+      doc.setTextColor(...C.ink);
+      doc.text(item, M+5, y);
+      y += 5.2;
+    });
+    y += 2;
+  }
+
+  function rule() {
+    guard(8);
+    doc.setDrawColor(...C.rule);
+    doc.line(M, y, W-M, y);
+    y += 7;
+  }
+
+  // Collect sections from DOM
+  const sections = document.querySelectorAll('.section');
+
+  // 1 — Property Details
+  secHead(1, 'Property Details');
+  field('Full Address', val('address'));
+  field('Agreed Sale Price', val('salePrice'));
+  field('Agreed Sale Conditions', val('saleConditions'));
+  field('EPC Link', val('epcLink'));
+  rule();
+
+  // 2 — Proof of Ownership
+  secHead(2, 'Proof of Ownership');
+  checklist('Documents Available', getChecked(sections[1]));
+  field('Notes', val('ownershipNotes'));
+  rule();
+
+  // 3 — Proof of Identity
+  secHead(3, 'Proof of Identity');
+  checklist('Selected Document', getChecked(sections[2]));
+  rule();
+
+  // 4 — Proof of Address
+  secHead(4, 'Proof of Address');
+  checklist('Selected Document', getChecked(sections[3]));
+  rule();
+
+  let sIdx = 5;
+
+  // 5 — Lease (flat only)
+  if (propertyType === 'flat') {
+    secHead(5, 'Lease & Service Details', C.goldLight);
+    field('Years Remaining on Lease', val('leaseYears') ? val('leaseYears') + ' years' : '');
+    field('Lease Expiry Year', val('leaseExpiry'));
+    field('Annual Service Charge', val('serviceCharge'));
+    field('Annual Ground Rent', val('groundRent'));
+    field('Management Company / Freeholder', val('managementCo'));
+    field('Additional Lease Notes', val('leaseNotes'));
+    rule();
+    sIdx = 6;
+  }
+
+  // Additional docs
+  secHead(sIdx, 'Additional Documents & Certificates');
+  checklist('Documents Confirmed', getChecked(sections[5]));
+  field('Other Notes', val('otherNotes'));
+  rule();
+  sIdx++;
+
+  // Contacts
+  secHead(sIdx, 'Estate Agent & Solicitor');
+  field('Estate Agent', val('agentName'));
+  field('Agent Contact / Reference', val('agentRef'));
+  field("Vendor's Solicitor", val('solicitorName'));
+  field('Solicitor Reference', val('solicitorRef'));
+
+  // Footer on every page
+  const total = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...C.rule);
+    doc.line(M, 284, W-M, 284);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...C.mist);
+    doc.text('PropertyPack — Sale Document Summary', M, 289);
+    doc.text('Page ' + i + ' of ' + total, W-M, 289, {align:'right'});
+  }
+
+  const addr = val('address');
+  const filename = addr
+    ? 'PropertyPack_' + addr.replace(/[^a-zA-Z0-9]/g,'_').substring(0,30) + '.pdf'
+    : 'PropertyPack_Sale_Summary.pdf';
+
+  doc.save(filename);
+  showToast('✓ PDF downloaded — check your Downloads folder');
+}
+
+updateProgress();
+</script>
+</body>
+</html>
